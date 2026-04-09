@@ -387,6 +387,7 @@
         desc: "Campo de fútbol · Vista estándar",
         file: "assets/models/modelo1.glb",
         icon: "⚽",
+        scale: "0.5 0.5 0.5",
       },
       {
         name: "Cancha 2",
@@ -435,6 +436,7 @@
       if (selectedIndex === null) return;
       const model = MODELS[selectedIndex];
       mv.src = model.file;
+      mv.setAttribute('scale', model.scale || '1 1 1');
       document.getElementById('model-title').textContent = `${model.icon} ${model.name}`;
       document.getElementById('splash').classList.add('hidden');
       document.getElementById('viewer-container').style.display = 'flex';
