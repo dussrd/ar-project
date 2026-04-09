@@ -367,6 +367,7 @@
       ar
       ar-modes="scene-viewer webxr quick-look"
       ar-scale="fixed"
+      scale="var(--model-scale, 1) var(--model-scale, 1) var(--model-scale, 1)"
     ></model-viewer>
 
     <div id="controls-tip">Pellizca para escalar · Arrastra para rotar</div>
@@ -393,14 +394,16 @@
         desc: "Campo de fútbol · Vista alternativa",
         file: "assets/models/modelo2.glb",
         icon: "🏟️",
-        scale: "0.5 0.5 0.5",
+        arScale: "fixed",
+        scale: "0.3",
       },
       {
         name: "Cancha 3",
         desc: "Campo de fútbol · Vista aérea",
         file: "assets/models/modelo3.glb",
         icon: "🌿",
-        scale: "0.5 0.5 0.5",
+        arScale: "fixed",
+        scale: "0.3",
       },
     ];
 
@@ -437,7 +440,8 @@
       if (selectedIndex === null) return;
       const model = MODELS[selectedIndex];
       mv.src = model.file;
-      mv.setAttribute('scale', model.scale || '1 1 1');
+      mv.setAttribute('scale', model.scale || '1 1 1');mv.setAttribute('ar-scale', model.arScale || 'auto');
+      mv.style.setProperty('--model-scale', model.scale || '1');
       document.getElementById('model-title').textContent = `${model.icon} ${model.name}`;
       document.getElementById('splash').classList.add('hidden');
       document.getElementById('viewer-container').style.display = 'flex';
