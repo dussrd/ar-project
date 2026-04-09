@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Documentación · Entorno AR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green:  #00e676;
+      --green2: #00c853;
+      --dark:   #080c0a;
+      --dark2:  #0d1410;
+      --card:   rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.07);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark);
+      color: #ccc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* fondo grid */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(8,12,10,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      color: var(--green);
+    }
+    .nav-back {
+      padding: 7px 18px;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      background: transparent;
+      color: #777;
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.2s, border-color 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .nav-back:hover { color: #fff; border-color: #555; }
+
+    /* ── CONTENIDO ── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* hero */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--green);
+      border: 1px solid rgba(0,230,118,0.3);
+      padding: 4px 14px;
+      border-radius: 50px;
+      background: rgba(0,230,118,0.07);
+      width: fit-content;
+    }
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 6vw, 3rem);
+      line-height: 1.1;
+      color: #fff;
+      letter-spacing: 1px;
+    }
+    h1 span { color: var(--green); }
+    .hero-desc {
+      font-size: 0.92rem;
+      color: #666;
+      line-height: 1.7;
+      max-width: 560px;
+    }
+
+    /* secciones */
+    section { display: flex; flex-direction: column; gap: 20px; }
+
+    h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    h3 {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    p {
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: #888;
+    }
+
+    /* cards de info */
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-card.highlight {
+      border-color: rgba(0,230,118,0.2);
+      background: rgba(0,230,118,0.04);
+    }
+
+    /* grid de tecnologías */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .tech-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s;
+    }
+    .tech-item:hover { border-color: rgba(0,230,118,0.3); }
+    .tech-item .tech-icon { font-size: 1.4rem; }
+    .tech-item .tech-name { font-size: 0.85rem; font-weight: 700; color: #ddd; }
+    .tech-item .tech-desc { font-size: 0.73rem; color: #666; line-height: 1.5; }
+
+    /* tabla de modelos */
+    .models-table {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .table-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 1fr 80px;
+      align-items: center;
+      padding: 14px 18px;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .table-row:last-child { border-bottom: none; }
+    .table-row.header {
+      background: rgba(0,230,118,0.05);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #555;
+    }
+    .table-row:not(.header):hover { background: rgba(255,255,255,0.02); }
+    .table-row .icon { font-size: 1.2rem; text-align: center; }
+    .table-row .cell-main { font-size: 0.85rem; font-weight: 600; color: #ddd; }
+    .table-row .cell-sub { font-size: 0.78rem; color: #666; }
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(0,230,118,0.1);
+      color: var(--green);
+      border: 1px solid rgba(0,230,118,0.2);
+    }
+
+    /* código */
+    pre {
+      background: #0a0e0c;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #aaa;
+    }
+    .kw  { color: var(--green); }
+    .str { color: #ffb74d; }
+    .cm  { color: #444; font-style: italic; }
+    .prop { color: #80cbc4; }
+
+    /* pasos */
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(0,230,118,0.15);
+      border: 1px solid rgba(0,230,118,0.3);
+      color: var(--green);
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-content { display: flex; flex-direction: column; gap: 4px; }
+    .step-title { font-size: 0.88rem; font-weight: 700; color: #ddd; }
+    .step-desc { font-size: 0.8rem; color: #666; line-height: 1.6; }
+
+    /* compatibilidad */
+    .compat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .compat-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      text-align: center;
+    }
+    .compat-icon { font-size: 1.6rem; }
+    .compat-name { font-size: 0.82rem; font-weight: 700; color: #ddd; }
+    .compat-detail { font-size: 0.72rem; color: #666; }
+    .dot-ok  { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot-warn { width: 8px; height: 8px; border-radius: 50%; background: #ffb74d; }
+
+    /* footer */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: #444;
+    }
+    footer a { color: var(--green); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <nav>
+    <span class="nav-brand">📄 Documentación</span>
+    <a href="index.html" class="nav-back">← Volver al entorno</a>
+  </nav>
+
+  <main>
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="badge">Documentación técnica · v1.0</div>
+      <h1>Entorno de Despliegue<br>de <span>Modelos AR</span></h1>
+      <p class="hero-desc">
+        Entorno web de Realidad Aumentada basado en <strong style="color:#ddd">Google Model Viewer</strong>,
+        diseñado para visualizar modelos 3D GLB/GLTF directamente desde el navegador del celular,
+        sin necesidad de instalar ninguna aplicación. Desplegado mediante GitHub Pages con soporte
+        nativo para Android e iOS.
+      </p>
+    </div>
+
+    <!-- TECNOLOGÍAS -->
+    <section>
+      <h2>Tecnologías</h2>
+      <div class="tech-grid">
+        <div class="tech-item">
+          <span class="tech-icon">🔷</span>
+          <span class="tech-name">Google Model Viewer</span>
+          <span class="tech-desc">Web Component para renderizado 3D y AR nativa en el navegador.</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-icon">📦</span>
+          <span class="tech-name">GLB / GLTF</span>
+          <span class="tech-desc">Formato estándar de modelos 3D optimizado para la web.</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-icon">🌐</span>
+          <span class="tech-name">GitHub Pages</span>
+          <span class="tech-desc">Hosting gratuito con HTTPS, requisito obligatorio para acceder a la cámara.</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-icon">📱</span>
+          <span class="tech-name">Scene Viewer / Quick Look</span>
+          <span class="tech-desc">AR nativa de Android (Google) e iOS (Apple) sin apps adicionales.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODELOS -->
+    <section>
+      <h2>Modelos disponibles</h2>
+      <div class="models-table">
+        <div class="table-row header">
+          <div></div>
+          <div>Nombre</div>
+          <div>Archivo</div>
+          <div>Formato</div>
+        </div>
+        <div class="table-row">
+          <div class="icon">⚽</div>
+          <div>
+            <div class="cell-main">Cancha 1</div>
+            <div class="cell-sub">Campo de fútbol · Vista estándar</div>
+          </div>
+          <div class="cell-sub" style="font-family:'DM Mono',monospace;font-size:0.75rem;">assets/models/modelo1.glb</div>
+          <div><span class="tag">GLB</span></div>
+        </div>
+        <div class="table-row">
+          <div class="icon">🏟️</div>
+          <div>
+            <div class="cell-main">Cancha 2</div>
+            <div class="cell-sub">Campo de fútbol · Vista alternativa</div>
+          </div>
+          <div class="cell-sub" style="font-family:'DM Mono',monospace;font-size:0.75rem;">assets/models/modelo2.glb</div>
+          <div><span class="tag">GLB</span></div>
+        </div>
+        <div class="table-row">
+          <div class="icon">🌿</div>
+          <div>
+            <div class="cell-main">Cancha 3</div>
+            <div class="cell-sub">Campo de fútbol · Vista aérea</div>
+          </div>
+          <div class="cell-sub" style="font-family:'DM Mono',monospace;font-size:0.75rem;">assets/models/modelo3.glb</div>
+          <div><span class="tag">GLB</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTRUCTURA -->
+    <section>
+      <h2>Estructura del proyecto</h2>
+      <pre><span class="cm"># Árbol de archivos del repositorio</span>
+ar-project/
+├── <span class="kw">index.html</span>        <span class="cm">← Entorno principal AR</span>
+├── <span class="kw">docs.html</span>         <span class="cm">← Esta página de documentación</span>
+└── assets/
+    └── models/
+        ├── <span class="str">modelo1.glb</span>   <span class="cm">← Cancha 1</span>
+        ├── <span class="str">modelo2.glb</span>   <span class="cm">← Cancha 2</span>
+        └── <span class="str">modelo3.glb</span>   <span class="cm">← Cancha 3</span></pre>
+    </section>
+
+    <!-- CÓMO AGREGAR MODELOS -->
+    <section>
+      <h2>Agregar nuevos modelos</h2>
+      <p>Para registrar un nuevo modelo en el entorno, edita el array <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.85rem;">MODELS</code> en <code style="font-family:'DM Mono',monospace;color:#ffb74d;font-size:0.85rem;">index.html</code>:</p>
+      <pre><span class="kw">const</span> <span class="prop">MODELS</span> = [
+  {
+    <span class="prop">name</span>: <span class="str">"Cancha 1"</span>,
+    <span class="prop">desc</span>: <span class="str">"Campo de fútbol · Vista estándar"</span>,
+    <span class="prop">file</span>: <span class="str">"assets/models/modelo1.glb"</span>,  <span class="cm">// ruta relativa</span>
+    <span class="prop">icon</span>: <span class="str">"⚽"</span>,
+  },
+  <span class="cm">// Agregar más entradas con el mismo formato...</span>
+];</pre>
+      <div class="info-card highlight">
+        <h3>💡 Tip</h3>
+        <p>Si el modelo aparece muy grande o pequeño en AR, puedes ajustar <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.82rem;">ar-scale</code> en el elemento <code style="font-family:'DM Mono',monospace;color:#ffb74d;font-size:0.82rem;">&lt;model-viewer&gt;</code>. El valor <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.82rem;">"auto"</code> lo escala automáticamente al entorno real.</p>
+      </div>
+    </section>
+
+    <!-- DESPLIEGUE -->
+    <section>
+      <h2>Despliegue en GitHub Pages</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Crear repositorio público</div>
+            <div class="step-desc">En github.com → New repository → marcar como <strong>Public</strong> → Create repository.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Subir archivos respetando la estructura</div>
+            <div class="step-desc">Subir <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.82rem;">index.html</code>, <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.82rem;">docs.html</code> y los archivos GLB en <code style="font-family:'DM Mono',monospace;color:#ffb74d;font-size:0.82rem;">assets/models/</code>. Para crear la carpeta en GitHub, incluir la ruta completa al subir el primer archivo.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Activar GitHub Pages</div>
+            <div class="step-desc">Settings → Pages → Source: <strong>Deploy from a branch</strong> → Branch: <strong>main / (root)</strong> → Save.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Acceder a la URL pública</div>
+            <div class="step-desc">Después de 1-2 minutos el entorno estará disponible en <code style="font-family:'DM Mono',monospace;color:var(--green);font-size:0.82rem;">https://TU_USUARIO.github.io/ar-project/</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPATIBILIDAD -->
+    <section>
+      <h2>Compatibilidad</h2>
+      <div class="compat-grid">
+        <div class="compat-item">
+          <span class="compat-icon">🤖</span>
+          <span class="compat-name">Android</span>
+          <span class="compat-detail">Chrome · AR via Scene Viewer</span>
+          <div class="dot-ok"></div>
+        </div>
+        <div class="compat-item">
+          <span class="compat-icon">🍎</span>
+          <span class="compat-name">iPhone / iPad</span>
+          <span class="compat-detail">Safari · AR via Quick Look</span>
+          <div class="dot-ok"></div>
+        </div>
+        <div class="compat-item">
+          <span class="compat-icon">🖥️</span>
+          <span class="compat-name">PC / Mac</span>
+          <span class="compat-detail">Visor 3D · Sin AR</span>
+          <div class="dot-warn"></div>
+        </div>
+        <div class="compat-item">
+          <span class="compat-icon">🚫</span>
+          <span class="compat-name">Apps (IG, WA)</span>
+          <span class="compat-detail">No compatible · Usar Chrome/Safari</span>
+          <div style="width:8px;height:8px;border-radius:50%;background:#ef5350;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REQUISITOS -->
+    <section>
+      <h2>Requisitos técnicos</h2>
+      <div class="info-card">
+        <h3>Modelos GLB</h3>
+        <p>Peso recomendado menor a <strong style="color:#ddd">10 MB</strong> para garantizar carga fluida en redes móviles. Usar compresión Draco si el modelo supera este límite. Herramientas: <strong style="color:#ddd">gltf.report</strong> o <strong style="color:#ddd">Blender</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h3>HTTPS obligatorio</h3>
+        <p>El acceso a la cámara del dispositivo requiere conexión segura HTTPS. GitHub Pages lo provee automáticamente, por lo que no se necesita configuración adicional.</p>
+      </div>
+      <div class="info-card">
+        <h3>ARCore / ARKit</h3>
+        <p>Para la experiencia AR completa, el dispositivo Android debe tener <strong style="color:#ddd">ARCore</strong> instalado (disponible en la Play Store). En iOS se requiere <strong style="color:#ddd">iOS 12+</strong> con soporte ARKit.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Entorno de Despliegue de Modelos AR · Ingeniería de Sistemas ·
+    <a href="index.html">← Volver al entorno</a>
+  </footer>
+</body>
+</html>

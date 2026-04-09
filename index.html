@@ -1,355 +1,464 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>WebAR - Mis Modelos 3D</title>
-  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
-  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+  <title>Entorno de Despliegue de Modelos AR</title>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --green:  #00e676;
+      --green2: #00c853;
+      --dark:   #080c0a;
+      --dark2:  #0d1410;
+      --card:   rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.07);
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #0a0a0f;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark);
       color: #fff;
+      height: 100vh;
       overflow: hidden;
+    }
+
+    /* ── FONDO ANIMADO ── */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,230,118,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,230,118,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 0;
+      animation: gridMove 20s linear infinite;
+    }
+    @keyframes gridMove {
+      0%   { background-position: 0 0; }
+      100% { background-position: 40px 40px; }
     }
 
     /* ── SPLASH ── */
     #splash {
       position: fixed;
       inset: 0;
-      background: #0a0a0f;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      z-index: 9999;
-      padding: 32px;
-      transition: opacity 0.6s ease;
+      gap: 24px;
+      z-index: 100;
+      padding: 28px;
+      transition: opacity 0.5s ease;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
 
+    .header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--green);
+      border: 1px solid rgba(0,230,118,0.3);
+      padding: 4px 14px;
+      border-radius: 50px;
+      background: rgba(0,230,118,0.07);
+    }
     .logo {
-      font-size: 2.6rem;
-      font-weight: 900;
-      letter-spacing: -2px;
-      background: linear-gradient(135deg, #00f0ff, #7b2fff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      line-height: 1.1;
+      letter-spacing: 1px;
+      color: #fff;
+      text-align: center;
+    }
+    .logo span {
+      color: var(--green);
     }
     .subtitle {
-      font-size: 0.9rem;
-      color: #888;
+      font-size: 0.82rem;
+      color: #666;
       text-align: center;
-      max-width: 300px;
+      max-width: 280px;
       line-height: 1.6;
     }
 
-    /* selector de modelos */
+    /* ── LISTA DE MODELOS ── */
     #model-selector {
       width: 100%;
-      max-width: 320px;
+      max-width: 360px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
-    #model-selector label {
-      font-size: 0.8rem;
-      color: #aaa;
-      letter-spacing: 1px;
+    .section-label {
+      font-size: 0.7rem;
+      color: #555;
+      letter-spacing: 2px;
       text-transform: uppercase;
+      padding-left: 4px;
     }
     #model-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 200px;
-      overflow-y: auto;
     }
+
     .model-card {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.04);
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
+      transition: border-color 0.25s, background 0.25s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
     }
-    .model-card:hover, .model-card.selected {
-      border-color: #7b2fff;
-      background: rgba(123,47,255,0.15);
+    .model-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,230,118,0.08), transparent);
+      opacity: 0;
+      transition: opacity 0.25s;
     }
-    .model-card .icon { font-size: 1.4rem; }
-    .model-card .info { flex: 1; }
-    .model-card .name { font-size: 0.9rem; font-weight: 600; }
-    .model-card .path { font-size: 0.72rem; color: #666; margin-top: 2px; }
-    .model-card .check {
-      width: 18px; height: 18px;
-      border-radius: 50%;
-      border: 2px solid #444;
+    .model-card:hover::before,
+    .model-card.selected::before { opacity: 1; }
+    .model-card.selected {
+      border-color: var(--green);
+      background: rgba(0,230,118,0.06);
+    }
+    .model-card:active { transform: scale(0.98); }
+
+    .card-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: rgba(0,230,118,0.1);
+      border: 1px solid rgba(0,230,118,0.2);
       display: flex; align-items: center; justify-content: center;
-      font-size: 0.6rem;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .model-card.selected .card-icon {
+      background: rgba(0,230,118,0.2);
+      border-color: var(--green);
+    }
+
+    .card-info { flex: 1; }
+    .card-name { font-size: 0.9rem; font-weight: 700; color: #eee; }
+    .card-desc { font-size: 0.73rem; color: #666; margin-top: 2px; }
+
+    .card-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid #333;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+      flex-shrink: 0;
       transition: all 0.2s;
     }
-    .model-card.selected .check {
-      background: #7b2fff;
-      border-color: #7b2fff;
+    .model-card.selected .card-check {
+      background: var(--green);
+      border-color: var(--green);
     }
-    .model-card.selected .check::after { content: '✓'; color: #fff; }
+    .model-card.selected .card-check::after { content: '✓'; color: #000; font-weight: 900; }
 
-    .btn-start {
+    /* ── BOTONES INFERIORES ── */
+    .bottom-actions {
       width: 100%;
-      max-width: 320px;
-      padding: 14px;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
       border: none;
       border-radius: 50px;
-      background: linear-gradient(135deg, #00f0ff, #7b2fff);
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 700;
+      background: linear-gradient(135deg, var(--green), var(--green2));
+      color: #000;
+      font-size: 0.95rem;
+      font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 0 30px #7b2fff44;
-      transition: transform 0.2s, opacity 0.2s;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 30px rgba(0,230,118,0.25);
+      transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
     }
-    .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-start:not(:disabled):active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+    .btn-primary:not(:disabled):hover { box-shadow: 0 0 40px rgba(0,230,118,0.4); }
+    .btn-primary:not(:disabled):active { transform: scale(0.97); }
 
-    /* ── UI AR ── */
-    #hint {
+    .btn-docs {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      background: transparent;
+      color: #666;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-docs:hover { color: #aaa; border-color: #444; }
+
+    /* ── VISOR ── */
+    #viewer-container {
       position: fixed;
-      top: 20px;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    model-viewer {
+      width: 100%;
+      flex: 1;
+      background: var(--dark);
+      --poster-color: var(--dark);
+    }
+
+    #topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(8,12,10,0.95), transparent);
+      z-index: 10;
+    }
+    #model-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      color: var(--green);
+    }
+    #btn-back {
+      padding: 8px 18px;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      background: rgba(8,12,10,0.7);
+      backdrop-filter: blur(10px);
+      color: #aaa;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    #btn-back:hover { color: #fff; border-color: #555; }
+
+    #btn-ar {
+      position: absolute;
+      bottom: 36px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0,0,0,0.65);
-      border: 1px solid rgba(255,255,255,0.1);
-      backdrop-filter: blur(12px);
-      padding: 10px 20px;
+      padding: 16px 44px;
+      border: none;
       border-radius: 50px;
-      font-size: 0.82rem;
-      color: #ccc;
-      z-index: 100;
+      background: linear-gradient(135deg, var(--green), var(--green2));
+      color: #000;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(0,230,118,0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      transition: transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+      font-family: 'DM Sans', sans-serif;
+    }
+    #btn-ar:active { transform: translateX(-50%) scale(0.96); }
+
+    #controls-tip {
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(8,12,10,0.7);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 0.73rem;
+      color: #666;
+      z-index: 10;
       white-space: nowrap;
       transition: opacity 0.5s;
     }
-    #hint.hidden { opacity: 0; pointer-events: none; }
+    #controls-tip.hidden { opacity: 0; }
 
-    #controls {
-      position: fixed;
-      bottom: 28px;
+    #no-ar-msg {
+      display: none;
+      position: absolute;
+      bottom: 36px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 100;
-      display: flex;
-      gap: 10px;
-    }
-    .ctrl-btn {
-      padding: 10px 16px;
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 50px;
-      background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(12px);
-      color: #fff;
+      background: rgba(255,60,60,0.1);
+      border: 1px solid rgba(255,60,60,0.25);
+      padding: 12px 24px;
+      border-radius: 12px;
       font-size: 0.8rem;
-      cursor: pointer;
-      transition: background 0.2s;
-      white-space: nowrap;
+      color: #ff9999;
+      text-align: center;
+      z-index: 10;
+      max-width: 280px;
     }
-    .ctrl-btn:active { background: rgba(123,47,255,0.4); }
-
-    #model-name-badge {
-      position: fixed;
-      top: 60px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(123,47,255,0.7);
-      backdrop-filter: blur(8px);
-      padding: 6px 18px;
-      border-radius: 50px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      z-index: 100;
-      letter-spacing: 0.5px;
-    }
-
-    /* ocultar elementos AR hasta iniciar */
-    #hint, #controls, #model-name-badge { display: none; }
   </style>
 </head>
 <body>
+  <div class="bg-grid"></div>
 
-<!-- ══════════════ SPLASH ══════════════ -->
-<div id="splash">
-  <div class="logo">WebAR</div>
-  <p class="subtitle">Selecciona un modelo 3D y apunta la cámara a una superficie plana.</p>
+  <!-- ══ SPLASH ══ -->
+  <div id="splash">
+    <div class="header">
+      <div class="badge">WebAR · Model Viewer</div>
+      <div class="logo">Entorno de Despliegue<br>de <span>Modelos AR</span></div>
+      <p class="subtitle">Selecciona una cancha de fútbol para previsualizarla y verla en tu espacio real.</p>
+    </div>
 
-  <div id="model-selector">
-    <label>Selecciona un modelo</label>
-    <div id="model-list">
-      <!-- Las tarjetas se generan desde el arreglo MODELS en JS -->
+    <div id="model-selector">
+      <div class="section-label">Canchas disponibles</div>
+      <div id="model-list"></div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="btn-primary" id="btn-start" disabled onclick="openViewer()">
+        Ver modelo en 3D →
+      </button>
+      <button class="btn-docs" onclick="window.location.href='docs.html'">
+        📄 Ver documentación
+      </button>
     </div>
   </div>
 
-  <button class="btn-start" id="btn-start" disabled onclick="startAR()">
-    Iniciar AR
-  </button>
-</div>
+  <!-- ══ VISOR ══ -->
+  <div id="viewer-container">
+    <div id="topbar">
+      <span id="model-title"></span>
+      <button id="btn-back" onclick="goBack()">← Volver</button>
+    </div>
 
-<!-- ══════════════ UI AR ══════════════ -->
-<div id="hint">Apunta a una superficie plana e iluminada...</div>
-<div id="model-name-badge" id="badge"></div>
+    <model-viewer
+      id="mv"
+      camera-controls
+      auto-rotate
+      shadow-intensity="1.2"
+      exposure="1.1"
+      ar
+      ar-modes="scene-viewer webxr quick-look"
+      ar-scale="auto"
+    ></model-viewer>
 
-<div id="controls">
-  <button class="ctrl-btn" onclick="scaleDown()">➖</button>
-  <button class="ctrl-btn" onclick="resetTransform()">⟳ Reset</button>
-  <button class="ctrl-btn" onclick="scaleUp()">➕</button>
-  <button class="ctrl-btn" onclick="goBack()">🔙 Modelos</button>
-</div>
+    <div id="controls-tip">Pellizca para escalar · Arrastra para rotar</div>
 
-<!-- ══════════════ ESCENA AR ══════════════ -->
-<a-scene
-  id="arScene"
-  vr-mode-ui="enabled: false"
-  arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
-  renderer="logarithmicDepthBuffer: true; antialias: true;"
-  style="display:none;"
->
-  <a-assets id="arAssets"></a-assets>
+    <button id="btn-ar" onclick="activateAR()">
+      <span>📱</span> Ver en mi espacio
+    </button>
 
-  <a-light type="ambient"      color="#ffffff" intensity="0.7"></a-light>
-  <a-light type="directional"  position="2 4 2" intensity="1.4" color="#ffffff"></a-light>
-  <a-light type="directional"  position="-2 2 -2" intensity="0.4" color="#aaaaff"></a-light>
+    <div id="no-ar-msg">
+      Tu dispositivo no soporta AR.<br>Puedes explorar el modelo en 3D.
+    </div>
+  </div>
 
-  <a-camera gps-projected-camera rotation-reader></a-camera>
+  <script>
+    const MODELS = [
+      {
+        name: "Cancha 1",
+        desc: "Campo de fútbol · Vista estándar",
+        file: "assets/models/modelo1.glb",
+        icon: "⚽",
+      },
+      {
+        name: "Cancha 2",
+        desc: "Campo de fútbol · Vista alternativa",
+        file: "assets/models/modelo2.glb",
+        icon: "🏟️",
+      },
+      {
+        name: "Cancha 3",
+        desc: "Campo de fútbol · Vista aérea",
+        file: "assets/models/modelo3.glb",
+        icon: "🌿",
+      },
+    ];
 
-  <!-- Contenedor del modelo activo -->
-  <a-entity id="arObject" position="0 0 -2" scale="1 1 1">
-    <a-entity id="modelEntity"></a-entity>
-  </a-entity>
+    let selectedIndex = null;
+    const mv = document.getElementById('mv');
 
-</a-scene>
+    // Construir tarjetas
+    const list = document.getElementById('model-list');
+    MODELS.forEach((m, i) => {
+      const card = document.createElement('div');
+      card.className = 'model-card';
+      card.id = `card-${i}`;
+      card.innerHTML = `
+        <div class="card-icon">${m.icon}</div>
+        <div class="card-info">
+          <div class="card-name">${m.name}</div>
+          <div class="card-desc">${m.desc}</div>
+        </div>
+        <div class="card-check"></div>
+      `;
+      card.onclick = () => selectModel(i);
+      list.appendChild(card);
+    });
 
-<script>
-  // ══════════════════════════════════════════════════
-  //  CONFIGURA AQUÍ TUS MODELOS
-  //  Agrega o quita entradas según los .glb que subas
-  // ══════════════════════════════════════════════════
-  const MODELS = [
-    {
-      name: "Mi Modelo 1",
-      file: "assets/models/modelo1.glb",
-      icon: "📦",
-      scale: "1 1 1",
-      position: "0 0 0"
-    },
-    {
-      name: "Mi Modelo 2",
-      file: "assets/models/modelo2.glb",
-      icon: "🏺",
-      scale: "1 1 1",
-      position: "0 0 0"
-    },
-    // ← Agrega más modelos aquí con el mismo formato
-  ];
-  // ══════════════════════════════════════════════════
-
-  let selectedIndex = null;
-  let currentScale = 1.0;
-
-  // Construir tarjetas de selección
-  const list = document.getElementById('model-list');
-  MODELS.forEach((m, i) => {
-    const card = document.createElement('div');
-    card.className = 'model-card';
-    card.id = `card-${i}`;
-    card.innerHTML = `
-      <div class="icon">${m.icon}</div>
-      <div class="info">
-        <div class="name">${m.name}</div>
-        <div class="path">${m.file}</div>
-      </div>
-      <div class="check"></div>
-    `;
-    card.onclick = () => selectModel(i);
-    list.appendChild(card);
-  });
-
-  function selectModel(i) {
-    if (selectedIndex !== null) {
-      document.getElementById(`card-${selectedIndex}`).classList.remove('selected');
+    function selectModel(i) {
+      if (selectedIndex !== null)
+        document.getElementById(`card-${selectedIndex}`).classList.remove('selected');
+      selectedIndex = i;
+      document.getElementById(`card-${i}`).classList.add('selected');
+      document.getElementById('btn-start').disabled = false;
     }
-    selectedIndex = i;
-    document.getElementById(`card-${i}`).classList.add('selected');
-    document.getElementById('btn-start').disabled = false;
-  }
 
-  function startAR() {
-    if (selectedIndex === null) return;
-    const model = MODELS[selectedIndex];
+    function openViewer() {
+      if (selectedIndex === null) return;
+      const model = MODELS[selectedIndex];
+      mv.src = model.file;
+      document.getElementById('model-title').textContent = `${model.icon} ${model.name}`;
+      document.getElementById('splash').classList.add('hidden');
+      document.getElementById('viewer-container').style.display = 'flex';
 
-    // Mostrar escena
-    document.getElementById('splash').classList.add('hidden');
-    document.getElementById('arScene').style.display = 'block';
+      setTimeout(() => {
+        document.getElementById('controls-tip').classList.add('hidden');
+      }, 4000);
 
-    // Cargar el modelo
-    const entity = document.getElementById('modelEntity');
-    entity.innerHTML = '';
-    const gltf = document.createElement('a-gltf-model');
-    gltf.setAttribute('src', model.file);
-    gltf.setAttribute('position', model.position);
-    gltf.setAttribute('scale', model.scale);
-    entity.appendChild(gltf);
+      mv.addEventListener('ar-status', (e) => {
+        if (e.detail.status === 'failed') {
+          document.getElementById('no-ar-msg').style.display = 'block';
+          document.getElementById('btn-ar').style.display = 'none';
+        }
+      }, { once: true });
+    }
 
-    // Escala base del objeto contenedor
-    currentScale = 1.0;
-    document.getElementById('arObject').setAttribute('scale', '1 1 1');
+    function activateAR() { mv.activateAR(); }
 
-    // Mostrar UI
-    const hint = document.getElementById('hint');
-    const controls = document.getElementById('controls');
-    const badge = document.getElementById('model-name-badge');
-
-    hint.style.display = 'block';
-    controls.style.display = 'flex';
-    badge.style.display = 'block';
-    badge.textContent = `${model.icon} ${model.name}`;
-
-    setTimeout(() => hint.classList.add('hidden'), 5000);
-  }
-
-  function scaleUp() {
-    currentScale = Math.min(currentScale + 0.15, 3.0);
-    applyScale();
-  }
-
-  function scaleDown() {
-    currentScale = Math.max(currentScale - 0.15, 0.2);
-    applyScale();
-  }
-
-  function applyScale() {
-    const s = currentScale.toFixed(2);
-    document.getElementById('arObject').setAttribute('scale', `${s} ${s} ${s}`);
-  }
-
-  function resetTransform() {
-    currentScale = 1.0;
-    document.getElementById('arObject').setAttribute('scale', '1 1 1');
-    document.getElementById('arObject').setAttribute('position', '0 0 -2');
-  }
-
-  function goBack() {
-    document.getElementById('arScene').style.display = 'none';
-    document.getElementById('hint').style.display = 'none';
-    document.getElementById('controls').style.display = 'none';
-    document.getElementById('model-name-badge').style.display = 'none';
-    document.getElementById('hint').classList.remove('hidden');
-    document.getElementById('splash').classList.remove('hidden');
-  }
-</script>
+    function goBack() {
+      document.getElementById('viewer-container').style.display = 'none';
+      document.getElementById('splash').classList.remove('hidden');
+      document.getElementById('controls-tip').classList.remove('hidden');
+      mv.src = '';
+    }
+  </script>
 </body>
 </html>
