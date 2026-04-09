@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WebAR - Mis Modelos 3D</title>
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0a0a0f;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* ── SPLASH ── */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #0a0a0f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 9999;
+      padding: 32px;
+      transition: opacity 0.6s ease;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+
+    .logo {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #00f0ff, #7b2fff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: #888;
+      text-align: center;
+      max-width: 300px;
+      line-height: 1.6;
+    }
+
+    /* selector de modelos */
+    #model-selector {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #model-selector label {
+      font-size: 0.8rem;
+      color: #aaa;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .model-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .model-card:hover, .model-card.selected {
+      border-color: #7b2fff;
+      background: rgba(123,47,255,0.15);
+    }
+    .model-card .icon { font-size: 1.4rem; }
+    .model-card .info { flex: 1; }
+    .model-card .name { font-size: 0.9rem; font-weight: 600; }
+    .model-card .path { font-size: 0.72rem; color: #666; margin-top: 2px; }
+    .model-card .check {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid #444;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem;
+      transition: all 0.2s;
+    }
+    .model-card.selected .check {
+      background: #7b2fff;
+      border-color: #7b2fff;
+    }
+    .model-card.selected .check::after { content: '✓'; color: #fff; }
+
+    .btn-start {
+      width: 100%;
+      max-width: 320px;
+      padding: 14px;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #00f0ff, #7b2fff);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 30px #7b2fff44;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-start:not(:disabled):active { transform: scale(0.97); }
+
+    /* ── UI AR ── */
+    #hint {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      color: #ccc;
+      z-index: 100;
+      white-space: nowrap;
+      transition: opacity 0.5s;
+    }
+    #hint.hidden { opacity: 0; pointer-events: none; }
+
+    #controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 10px;
+    }
+    .ctrl-btn {
+      padding: 10px 16px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 50px;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .ctrl-btn:active { background: rgba(123,47,255,0.4); }
+
+    #model-name-badge {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(123,47,255,0.7);
+      backdrop-filter: blur(8px);
+      padding: 6px 18px;
+      border-radius: 50px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      z-index: 100;
+      letter-spacing: 0.5px;
+    }
+
+    /* ocultar elementos AR hasta iniciar */
+    #hint, #controls, #model-name-badge { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ SPLASH ══════════════ -->
+<div id="splash">
+  <div class="logo">WebAR</div>
+  <p class="subtitle">Selecciona un modelo 3D y apunta la cámara a una superficie plana.</p>
+
+  <div id="model-selector">
+    <label>Selecciona un modelo</label>
+    <div id="model-list">
+      <!-- Las tarjetas se generan desde el arreglo MODELS en JS -->
+    </div>
+  </div>
+
+  <button class="btn-start" id="btn-start" disabled onclick="startAR()">
+    Iniciar AR
+  </button>
+</div>
+
+<!-- ══════════════ UI AR ══════════════ -->
+<div id="hint">Apunta a una superficie plana e iluminada...</div>
+<div id="model-name-badge" id="badge"></div>
+
+<div id="controls">
+  <button class="ctrl-btn" onclick="scaleDown()">➖</button>
+  <button class="ctrl-btn" onclick="resetTransform()">⟳ Reset</button>
+  <button class="ctrl-btn" onclick="scaleUp()">➕</button>
+  <button class="ctrl-btn" onclick="goBack()">🔙 Modelos</button>
+</div>
+
+<!-- ══════════════ ESCENA AR ══════════════ -->
+<a-scene
+  id="arScene"
+  vr-mode-ui="enabled: false"
+  arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
+  renderer="logarithmicDepthBuffer: true; antialias: true;"
+  style="display:none;"
+>
+  <a-assets id="arAssets"></a-assets>
+
+  <a-light type="ambient"      color="#ffffff" intensity="0.7"></a-light>
+  <a-light type="directional"  position="2 4 2" intensity="1.4" color="#ffffff"></a-light>
+  <a-light type="directional"  position="-2 2 -2" intensity="0.4" color="#aaaaff"></a-light>
+
+  <a-camera gps-projected-camera rotation-reader></a-camera>
+
+  <!-- Contenedor del modelo activo -->
+  <a-entity id="arObject" position="0 0 -2" scale="1 1 1">
+    <a-entity id="modelEntity"></a-entity>
+  </a-entity>
+
+</a-scene>
+
+<script>
+  // ══════════════════════════════════════════════════
+  //  CONFIGURA AQUÍ TUS MODELOS
+  //  Agrega o quita entradas según los .glb que subas
+  // ══════════════════════════════════════════════════
+  const MODELS = [
+    {
+      name: "Mi Modelo 1",
+      file: "assets/models/modelo1.glb",
+      icon: "📦",
+      scale: "1 1 1",
+      position: "0 0 0"
+    },
+    {
+      name: "Mi Modelo 2",
+      file: "assets/models/modelo2.glb",
+      icon: "🏺",
+      scale: "1 1 1",
+      position: "0 0 0"
+    },
+    // ← Agrega más modelos aquí con el mismo formato
+  ];
+  // ══════════════════════════════════════════════════
+
+  let selectedIndex = null;
+  let currentScale = 1.0;
+
+  // Construir tarjetas de selección
+  const list = document.getElementById('model-list');
+  MODELS.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'model-card';
+    card.id = `card-${i}`;
+    card.innerHTML = `
+      <div class="icon">${m.icon}</div>
+      <div class="info">
+        <div class="name">${m.name}</div>
+        <div class="path">${m.file}</div>
+      </div>
+      <div class="check"></div>
+    `;
+    card.onclick = () => selectModel(i);
+    list.appendChild(card);
+  });
+
+  function selectModel(i) {
+    if (selectedIndex !== null) {
+      document.getElementById(`card-${selectedIndex}`).classList.remove('selected');
+    }
+    selectedIndex = i;
+    document.getElementById(`card-${i}`).classList.add('selected');
+    document.getElementById('btn-start').disabled = false;
+  }
+
+  function startAR() {
+    if (selectedIndex === null) return;
+    const model = MODELS[selectedIndex];
+
+    // Mostrar escena
+    document.getElementById('splash').classList.add('hidden');
+    document.getElementById('arScene').style.display = 'block';
+
+    // Cargar el modelo
+    const entity = document.getElementById('modelEntity');
+    entity.innerHTML = '';
+    const gltf = document.createElement('a-gltf-model');
+    gltf.setAttribute('src', model.file);
+    gltf.setAttribute('position', model.position);
+    gltf.setAttribute('scale', model.scale);
+    entity.appendChild(gltf);
+
+    // Escala base del objeto contenedor
+    currentScale = 1.0;
+    document.getElementById('arObject').setAttribute('scale', '1 1 1');
+
+    // Mostrar UI
+    const hint = document.getElementById('hint');
+    const controls = document.getElementById('controls');
+    const badge = document.getElementById('model-name-badge');
+
+    hint.style.display = 'block';
+    controls.style.display = 'flex';
+    badge.style.display = 'block';
+    badge.textContent = `${model.icon} ${model.name}`;
+
+    setTimeout(() => hint.classList.add('hidden'), 5000);
+  }
+
+  function scaleUp() {
+    currentScale = Math.min(currentScale + 0.15, 3.0);
+    applyScale();
+  }
+
+  function scaleDown() {
+    currentScale = Math.max(currentScale - 0.15, 0.2);
+    applyScale();
+  }
+
+  function applyScale() {
+    const s = currentScale.toFixed(2);
+    document.getElementById('arObject').setAttribute('scale', `${s} ${s} ${s}`);
+  }
+
+  function resetTransform() {
+    currentScale = 1.0;
+    document.getElementById('arObject').setAttribute('scale', '1 1 1');
+    document.getElementById('arObject').setAttribute('position', '0 0 -2');
+  }
+
+  function goBack() {
+    document.getElementById('arScene').style.display = 'none';
+    document.getElementById('hint').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+    document.getElementById('model-name-badge').style.display = 'none';
+    document.getElementById('hint').classList.remove('hidden');
+    document.getElementById('splash').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
